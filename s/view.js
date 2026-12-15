@@ -76,7 +76,7 @@ ${gapTxt ? `<p class="lead gap">${gapTxt}</p>` : ''}</section>
 <div class="tile hl"><b class="num">${best ? best[1] : 0}<small>건</small></b><span>${best ? rk(best[0]) : '1순위'}</span></div>
 <div class="tile"><b class="num">${st.gapAvg == null ? '-' : st.gapAvg}<small>${st.gapAvg == null ? '' : '%'}</small></b><span>1순위와 차이</span></div></div></section>
 ${(D.winList || []).length ? `<section><h2>🏆 1순위 공고</h2>
-${D.winList.map((w) => `<div class="win"><div class="t">${esc(w.t)}</div><div class="m"><span class="pill gold">1순위</span>${esc(w.date)}${w.n ? ` · ${w.n}개 업체 중` : ''}</div>${w.amt ? `<div class="m amt">투찰 <b class="num">${won(w.amt)}</b></div>` : ''}</div>`).join('')}</section>` : ''}
+${D.winList.map((w) => `<div class="win"><div class="t">${esc(w.t)}</div><div class="m"><span class="pill gold">${w.from ? `최종 낙찰 (${w.from}순위에서)` : '1순위'}</span>${esc(w.date)}${w.n ? ` · ${w.n}개 업체 중` : ''}</div>${w.amt ? `<div class="m amt">투찰 <b class="num">${won(w.amt)}</b></div>` : ''}</div>`).join('')}</section>` : ''}
 ${trend.length >= 2 ? `<section><h2>1순위에 얼마나 가까웠나</h2>
 <div class="near">${trend.map(([m, v], i) => `<div class="nr${i === trend.length - 1 ? ' now' : ''}"><span class="mm">${esc(m)}</span><span class="bar"><i style="width:${Math.max(4, Math.round(100 * (1 - v / mx)))}%"></i></span><span class="vv num">${v}%</span></div>`).join('')}</div>
 <p class="note">막대가 길수록 1순위 금액에 가까웠다는 뜻입니다. 오른쪽 숫자는 1순위와의 평균 차이입니다.${move ? `<br>${move}` : ''}</p></section>` : ''}
