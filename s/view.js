@@ -20,6 +20,10 @@ h2::before{content:'';width:5px;height:19px;background:var(--gold);border-radius
 .win{background:linear-gradient(180deg,#fbf7ee,#fff);border:1px solid #eadcbd;border-left:5px solid var(--gold);border-radius:10px;padding:11px 13px;margin:0 0 8px}.win .t{font-weight:800;font-size:16.5px}.win .m{color:var(--char);font-size:15px;margin-top:3px}.pill.gold{background:var(--gold);color:var(--navy)}
 .pill.bad{background:#fdecea;color:var(--bad)}.num{font-variant-numeric:tabular-nums}.diff b,.urgent{color:var(--bad)}
 .renew{background:#fbf7ee;border:1px solid #eadcbd;border-radius:10px;padding:12px 14px;font-size:16px;margin:0 0 8px}.renew b{color:#7a5a1f}
+.lead.gap{font-size:16px;color:var(--char)}.lead .sub2{font-size:15px;color:var(--char)}.tile b small{font-size:15px;font-weight:700;margin-left:1px}
+.near{display:grid;gap:7px;margin:4px 0}.nr{display:grid;grid-template-columns:38px 1fr 58px;align-items:center;gap:8px;font-size:14px;color:var(--char)}.nr .bar{background:#eef0f4;border-radius:6px;height:14px;overflow:hidden}.nr .bar i{display:block;height:100%;background:var(--bar);border-radius:6px}.nr.now{color:var(--ink);font-weight:700}.nr.now .bar i{background:var(--goldd)}.nr .vv{text-align:right}
+.win .amt{margin-top:2px}.item.news .t{font-weight:600;font-size:16px}
+footer dl{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:6px 0 0}footer dt{color:var(--mut)}footer dd{margin:0;color:var(--ink);font-weight:600}
 .note{font-size:14px;color:var(--mut);margin:8px 0 0}footer{padding:20px;margin-top:14px;border-top:1px solid var(--line);color:var(--char);font-size:15px}footer b{color:var(--ink)}`;
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const won = (v) => Number(v).toLocaleString('ko-KR') + '원';
@@ -39,37 +43,57 @@ h2::before{content:'';width:5px;height:19px;background:var(--gold);border-radius
     if ((lics || []).some((l) => /전기|통신|소방/.test(l))) { const c = new Date(y, 6, 31); if (within(c)) out.push(`<b>${md(c)}</b>에는 시공실적과 경영상태가<br>함께 새로 반영됩니다.<br>새 서류를 보내 주시면 바로 반영하겠습니다.`); }
     return out;
   }
+  const rk = (k) => `${k}순위`;
+  const eok = (v) => (v >= 1e8 ? `${(v / 1e8).toFixed(1).replace(/\.0$/, '')}억 원` : `${Math.round(v / 1e4).toLocaleString('ko-KR')}만 원`);
+  const manwon = (v) => (v >= 1e8 ? `${(v / 1e8).toFixed(2).replace(/0$/, '').replace(/\.0$/, '')}억 원` : `${Math.round(v / 1e4).toLocaleString('ko-KR')}만 원`);
   function body(D, opt = {}) {
     const today = opt.today ? new Date(opt.today + 'T00:00:00') : new Date(); today.setHours(0, 0, 0, 0);
     const st = D.stats || {}; const trend = (D.trend || []).filter((x) => x[1] != null);
-    const max = Math.max(0.01, ...trend.map((x) => x[1]));
     const docs = (D.docs || []).map((d) => ({ ...d, d: Math.round((new Date(d.until + 'T00:00:00') - today) / 864e5) })).filter((d) => d.d >= 0 && d.d <= 60);
     const renew = renewNotice(D.lics, today);
+    // 순위 요약: 1순위가 있으면 1순위만, 없으면 2·3·-1·-2순위 가운데 앞 2개 (예전 성적표 자료는 wins 로)
+    const rl = D.rankLine || (st.wins ? [[1, st.wins]] : []);
+    const rankTxt = rl.map(([k, n], i) => `<b>${n}건</b>을 ${rk(k)}${i === rl.length - 1 ? '로' : ','}`).join(' ');
+    const best = rl[0];
+    // 차이를 금액으로 풀어 말하기
+    const gapTxt = st.gapAvg == null ? '' : `1순위 금액과는 평균 <b>${st.gapAvg}%</b> 차이였습니다.${st.midBase && st.gapWon ? `<br><span class="sub2">${eok(st.midBase)} 공사라면 약 <b>${manwon(st.gapWon)}</b> 차이입니다.</span>` : ''}`;
+    // 추이: 막대가 길수록 1순위에 가까움
+    const mx = Math.max(0.5, ...trend.map((x) => x[1])) * 1.15;
+    const last = trend[trend.length - 1], prev = trend[trend.length - 2];
+    const move = last && prev ? (last[1] < prev[1] ? `지난달보다 <b>${r2(prev[1] - last[1])}%p</b> 더 가까워졌습니다.` : last[1] > prev[1] ? `지난달보다 ${r2(last[1] - prev[1])}%p 멀어졌습니다.` : '지난달과 같았습니다.') : '';
+    const nx = D.next; let nextTxt = '';
+    if (nx) {
+      const ms = nx.months ? Object.keys(nx.months).length : 2;
+      nextTxt = ms <= 1 ? `<b>${esc(nx.label)}</b> 공사 <b>${nx.n}건(${esc(nx.amt)})</b>이<br>${esc(nx.peakM || '이번 달')}에 발주될 예정입니다.`
+        : `<b>${esc(nx.label)}</b> 공사가 앞으로 6개월 동안<br><b>${nx.n}건(${esc(nx.amt)})</b> 발주될 예정입니다.${nx.peakM ? `<br>그중 <b>${esc(nx.peakM)}</b>이 ${nx.peakN}건으로 가장 많습니다.` : ''}`;
+    }
     return `<div class="wrap">
 <header><img src="${esc(opt.logo || 'logo.png')}" alt="리치인입찰"><h1>${esc(D.name)} 님<br>${ym(D.month)} 입찰 성적표</h1><div class="sub">리치인입찰이 정리한 한 달 기록입니다</div></header>
-<section><p class="lead">이번 달 <b>${st.bids}건</b>에 참여해<br><b>${st.wins}건</b>을 1순위(낙찰)로 마쳤습니다.${st.gapAvg != null ? `<br>1순위와의 차이는 평균 <b>${st.gapAvg}%</b>였습니다.` : ''}</p></section>
-<section style="padding-top:8px"><div class="tiles">
-<div class="tile"><b class="num">${st.bids}건</b><span>참여</span></div>
-<div class="tile hl"><b class="num">${st.wins}건</b><span>1순위·낙찰</span></div>
-<div class="tile"><b class="num">${pct(st.gapAvg)}</b><span>1순위와 차이</span></div></div></section>
-${(D.winList || []).length ? `<section><h2>🏆 1순위·낙찰 공고</h2>
-${D.winList.map((w) => `<div class="win"><div class="t">${esc(w.t)}</div><div class="m"><span class="pill gold">${esc(w.kind)}${w.kind === '차순위 낙찰' && w.rank ? ` (${w.rank}순위)` : ''}</span>${esc(w.date)}${w.n ? ` · ${w.n}개 업체 중` : ''}${w.amt ? `<br>투찰 <b class="num">${won(w.amt)}</b>` : ''}</div></div>`).join('')}</section>` : ''}
-${trend.length >= 2 ? `<section><h2>1순위와의 차이 (최근 ${trend.length}개월)</h2>
-<div class="spark">${trend.map(([m, v], i) => `<div class="${i === trend.length - 1 ? 'now' : ''}">${v}%<i style="height:${Math.max(3, Math.round(76 * v / max))}px"></i></div>`).join('')}</div>
-<div class="months">${trend.map(([m]) => `<span>${esc(m)}</span>`).join('')}</div>
-<p class="note">막대가 낮을수록 1순위에 가까웠다는 뜻입니다.</p></section>` : ''}
+<section><p class="lead">이번 달 <b>${st.bids}건</b>에 참여해${rl.length ? `<br>${rankTxt} 마쳤습니다.` : ' 꾸준히 도전하셨습니다.'}</p>
+${gapTxt ? `<p class="lead gap">${gapTxt}</p>` : ''}</section>
+<section style="padding-top:4px"><div class="tiles">
+<div class="tile"><b class="num">${st.bids}<small>건</small></b><span>참여</span></div>
+<div class="tile hl"><b class="num">${best ? best[1] : 0}<small>건</small></b><span>${best ? rk(best[0]) : '1순위'}</span></div>
+<div class="tile"><b class="num">${st.gapAvg == null ? '-' : st.gapAvg}<small>${st.gapAvg == null ? '' : '%'}</small></b><span>1순위와 차이</span></div></div></section>
+${(D.winList || []).length ? `<section><h2>🏆 1순위 공고</h2>
+${D.winList.map((w) => `<div class="win"><div class="t">${esc(w.t)}</div><div class="m"><span class="pill gold">1순위</span>${esc(w.date)}${w.n ? ` · ${w.n}개 업체 중` : ''}</div>${w.amt ? `<div class="m amt">투찰 <b class="num">${won(w.amt)}</b></div>` : ''}</div>`).join('')}</section>` : ''}
+${trend.length >= 2 ? `<section><h2>1순위에 얼마나 가까웠나</h2>
+<div class="near">${trend.map(([m, v], i) => `<div class="nr${i === trend.length - 1 ? ' now' : ''}"><span class="mm">${esc(m)}</span><span class="bar"><i style="width:${Math.max(4, Math.round(100 * (1 - v / mx)))}%"></i></span><span class="vv num">${v}%</span></div>`).join('')}</div>
+<p class="note">막대가 길수록 1순위 금액에 가까웠다는 뜻입니다. 오른쪽 숫자는 1순위와의 평균 차이입니다.${move ? `<br>${move}` : ''}</p></section>` : ''}
 ${(D.close || []).length ? `<section><h2>아깝게 놓친 공고</h2>
-${D.close.map((c) => `<div class="item"><div class="t">${esc(c.t)}</div><div class="m"><span class="pill">${c.rank}순위</span>${c.gap === 0 ? '1순위와 <b>같은 금액</b>' : `1순위와 <b class="num">${c.gap < 0.001 ? '0.001% 미만' : c.gap + '%'}</b> 차이`} · ${esc(c.date)}</div></div>`).join('')}</section>` : ''}
+${D.close.map((c) => `<div class="item"><div class="t">${esc(c.t)}</div><div class="m"><span class="pill">${rk(c.rank)}</span>${c.gap === 0 ? '1순위와 <b>같은 금액</b>' : `1순위와 <b class="num">${c.gap < 0.001 ? '0.001% 미만' : c.gap + '%'}</b> 차이`} · ${esc(c.date)}</div></div>`).join('')}</section>` : ''}
 ${(D.mistakes || []).length ? `<section><h2>입찰 실수 사례</h2>
 ${D.mistakes.map((m) => `<div class="item"><div class="t">${esc(m.t)}</div><div class="m"><span class="pill bad">${esc(m.kind)}</span>${esc(m.date)} · 투찰률 ${m.rate}%</div>
 ${m.rec ? `<div class="m diff num">추천 ${won(m.rec)}<br>입찰 ${markDiff(m.rec, m.bid)}</div>` : ''}<div class="m">${esc(m.why)}</div></div>`).join('')}
 <p class="note">97~113% 안에서 직접 정하신 금액은 실수로 보지 않았습니다.</p></section>` : ''}
-${D.next ? `<section><h2>다음 달 발주 전망</h2><p class="lead">${esc(D.next.label)} 공사가<br>앞으로 6개월 동안 <b>${D.next.n}건(${esc(D.next.amt)})</b> 발주될 예정입니다.${D.next.peakM ? `<br>${esc(D.next.peakM)}에만 ${D.next.peakN}건으로 가장 많이 몰려 있습니다.` : ''}</p></section>` : ''}
+${nextTxt ? `<section><h2>앞으로 6개월 발주 전망</h2><p class="lead">${nextTxt}</p><p class="note">나라장터 발주계획 기준 (100억 이하·수의계약 제외)</p></section>` : ''}
+${(D.news || []).length ? `<section><h2>이달의 입찰 소식</h2>${D.news.slice(0, 3).map((n) => `<div class="item news"><div class="t">${esc(n.t)}</div><div class="m">${esc(n.src || '')}${n.date ? ` · ${esc(n.date)}` : ''}</div></div>`).join('')}</section>` : ''}
 ${docs.length || renew.length ? `<section><h2>서류 안내</h2>${renew.map((t) => `<p class="renew">${t}</p>`).join('')}
 ${docs.map((d) => `<div class="item"><div class="t">${esc(d.k)}</div><div class="m">${d.until.replace(/-/g, '.')}까지 · <b class="${d.d < 7 ? 'urgent' : ''}">${d.d === 0 ? '오늘 만료' : d.d + '일 남음'}</b></div></div>`).join('')}
 ${docs.length ? '<p class="note">만료 전에 새 서류를 보내 주시면<br>바로 반영하겠습니다.</p>' : ''}</section>` : ''}
-<footer><b>리치인입찰</b><br>${esc(D.contact || '')}<br><small style="color:var(--mut)">책임자 주재문</small></footer></div>`;
+<footer><b>리치인입찰</b><dl>${D.contact ? `<dt>연락처</dt><dd>${esc(D.contact)}</dd>` : ''}<dt>책임자</dt><dd>${esc(D.boss || '대표 주재문')}</dd></dl></footer></div>`;
   }
+  const r2 = (v) => Math.round(v * 100) / 100;
   const page = (D, opt) => `<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>리치인입찰 입찰 성적표</title><style>${CSS}</style></head><body>${body(D, opt)}</body></html>`;
   return { CSS, body, page, renewNotice };
 })();
