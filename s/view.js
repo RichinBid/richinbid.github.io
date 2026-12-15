@@ -56,7 +56,7 @@ ${trend.length >= 2 ? `<section><h2>1순위와의 차이 (최근 ${trend.length}
 <div class="months">${trend.map(([m]) => `<span>${esc(m)}</span>`).join('')}</div>
 <p class="note">막대가 낮을수록 1순위에 가까웠다는 뜻입니다.</p></section>` : ''}
 ${(D.close || []).length ? `<section><h2>아깝게 놓친 공고</h2>
-${D.close.map((c) => `<div class="item"><div class="t">${esc(c.t)}</div><div class="m"><span class="pill">${c.rank}순위</span>1순위와 <b class="num">${c.gap}%</b> 차이 · ${esc(c.date)}</div></div>`).join('')}</section>` : ''}
+${D.close.map((c) => `<div class="item"><div class="t">${esc(c.t)}</div><div class="m"><span class="pill">${c.rank}순위</span>${c.gap === 0 ? '1순위와 <b>같은 금액</b>' : `1순위와 <b class="num">${c.gap < 0.001 ? '0.001% 미만' : c.gap + '%'}</b> 차이`} · ${esc(c.date)}</div></div>`).join('')}</section>` : ''}
 ${(D.mistakes || []).length ? `<section><h2>입찰 실수 사례</h2>
 ${D.mistakes.map((m) => `<div class="item"><div class="t">${esc(m.t)}</div><div class="m"><span class="pill bad">${esc(m.kind)}</span>${esc(m.date)} · 투찰률 ${m.rate}%</div>
 ${m.rec ? `<div class="m diff num">추천 ${won(m.rec)}<br>입찰 ${markDiff(m.rec, m.bid)}</div>` : ''}<div class="m">${esc(m.why)}</div></div>`).join('')}
