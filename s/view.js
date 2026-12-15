@@ -17,6 +17,7 @@ h2::before{content:'';width:5px;height:19px;background:var(--gold);border-radius
 .item{border-top:1px solid var(--line);padding:12px 0}.item:first-of-type{border-top:0;padding-top:2px}
 .item .t{font-weight:700;font-size:16.5px}.item .m{color:var(--char);font-size:15px;margin-top:3px}
 .pill{display:inline-block;font-size:13px;font-weight:700;border-radius:6px;padding:1px 7px;margin-right:6px;background:#f6f0e3;color:#7a5a1f}
+.win{background:linear-gradient(180deg,#fbf7ee,#fff);border:1px solid #eadcbd;border-left:5px solid var(--gold);border-radius:10px;padding:11px 13px;margin:0 0 8px}.win .t{font-weight:800;font-size:16.5px}.win .m{color:var(--char);font-size:15px;margin-top:3px}.pill.gold{background:var(--gold);color:var(--navy)}
 .pill.bad{background:#fdecea;color:var(--bad)}.num{font-variant-numeric:tabular-nums}.diff b,.urgent{color:var(--bad)}
 .renew{background:#fbf7ee;border:1px solid #eadcbd;border-radius:10px;padding:12px 14px;font-size:16px;margin:0 0 8px}.renew b{color:#7a5a1f}
 .note{font-size:14px;color:var(--mut);margin:8px 0 0}footer{padding:20px;margin-top:14px;border-top:1px solid var(--line);color:var(--char);font-size:15px}footer b{color:var(--ink)}`;
@@ -51,6 +52,8 @@ h2::before{content:'';width:5px;height:19px;background:var(--gold);border-radius
 <div class="tile"><b class="num">${st.bids}건</b><span>참여</span></div>
 <div class="tile hl"><b class="num">${st.wins}건</b><span>1순위·낙찰</span></div>
 <div class="tile"><b class="num">${pct(st.gapAvg)}</b><span>1순위와 차이</span></div></div></section>
+${(D.winList || []).length ? `<section><h2>🏆 1순위·낙찰 공고</h2>
+${D.winList.map((w) => `<div class="win"><div class="t">${esc(w.t)}</div><div class="m"><span class="pill gold">${esc(w.kind)}${w.kind === '차순위 낙찰' && w.rank ? ` (${w.rank}순위)` : ''}</span>${esc(w.date)}${w.n ? ` · ${w.n}개 업체 중` : ''}${w.amt ? `<br>투찰 <b class="num">${won(w.amt)}</b>` : ''}</div></div>`).join('')}</section>` : ''}
 ${trend.length >= 2 ? `<section><h2>1순위와의 차이 (최근 ${trend.length}개월)</h2>
 <div class="spark">${trend.map(([m, v], i) => `<div class="${i === trend.length - 1 ? 'now' : ''}">${v}%<i style="height:${Math.max(3, Math.round(76 * v / max))}px"></i></div>`).join('')}</div>
 <div class="months">${trend.map(([m]) => `<span>${esc(m)}</span>`).join('')}</div>
